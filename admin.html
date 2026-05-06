@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007aff">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Admin — Premium Üyelik</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="page">
+  <header class="topbar">
+    <a href="/dashboard" class="brand">
+      <span class="brand-mark">P</span>
+      <span>Premium</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/dashboard" class="nav-link"><i class="fa-solid fa-house"></i> <span class="hide-sm">Dashboard</span></a>
+      <a href="/profile" class="nav-link"><i class="fa-solid fa-user"></i> <span class="hide-sm">Profil</span></a>
+      <a href="/admin" class="nav-link active"><i class="fa-solid fa-shield-halved"></i> <span class="hide-sm">Admin</span></a>
+      <button id="btn-logout" class="nav-link" style="background:transparent;border:none;cursor:pointer;font:inherit;color:var(--ios-red)"><i class="fa-solid fa-right-from-bracket"></i> <span class="hide-sm">Çıkış</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <section class="stat-grid animate__animated animate__fadeIn" style="margin-bottom:18px">
+      <div class="stat">
+        <div class="stat-label">Toplam Üye</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Aktif Üyelik</div>
+        <div class="stat-value" id="statActive">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Süresi Dolmuş</div>
+        <div class="stat-value" id="statExpired">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Banlı</div>
+        <div class="stat-value" id="statBanned">—</div>
+      </div>
+    </section>
+
+    <section class="card animate__animated animate__fadeInUp">
+      <div class="spread" style="margin-bottom:14px">
+        <h3><i class="fa-solid fa-users"></i> Kullanıcılar</h3>
+        <div class="row">
+          <div class="input-with-icon">
+            <i class="input-icon fa-solid fa-magnifying-glass"></i>
+            <input id="search" class="input" placeholder="Ara: kullanıcı / e-posta" style="min-width:240px">
+          </div>
+          <button id="btn-refresh" class="btn btn-secondary"><i class="fa-solid fa-arrows-rotate"></i></button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Kullanıcı</th>
+              <th>E-posta</th>
+              <th>Üyelik Bitiş</th>
+              <th>Son Giriş</th>
+              <th>Durum</th>
+              <th style="text-align:right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="7" class="center muted" style="padding:40px"><span class="spinner spinner-dark"></span> Yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="center muted small" style="margin-top:24px">
+      <i class="fa-solid fa-circle-info"></i> Admin paneli — sadece admin hesaplar için.
+    </p>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+const { $, $$, api, toast, escapeHtml, fmtDate } = window.App;
+
+let users = [];
+
+(async function bootstrap() {
+  try {
+    const me = await api('/api/me');
+    if (!me?.user?.is_admin) {
+      toast('Admin yetkisi yok', 'error');
+      setTimeout(() => location.replace('/dashboard'), 1000);
+      return;
+    }
+    await loadUsers();
+  } catch (e) {
+    location.replace('/login');
+  }
+})();
+
+async function loadUsers() {
+  const tbody = $('#tbody');
+  tbody.innerHTML = `<tr><td colspan="7" class="center muted" style="padding:40px"><span class="spinner spinner-dark"></span> Yükleniyor...</td></tr>`;
+  try {
+    const r = await api('/api/admin/users');
+    users = r.users || [];
+    renderStats();
+    renderTable();
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="7" class="center" style="padding:40px;color:var(--ios-red)">Hata: ${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+function renderStats() {
+  $('#statTotal').textContent = users.length;
+  $('#statActive').textContent = users.filter(u => u.membership_active && !u.is_banned).length;
+  $('#statExpired').textContent = users.filter(u => !u.membership_active && !u.is_banned && !u.is_admin).length;
+  $('#statBanned').textContent = users.filter(u => u.is_banned).length;
+}
+
+function renderTable() {
+  const q = ($('#search').value || '').toLowerCase();
+  const tbody = $('#tbody');
+  const filtered = !q ? users : users.filter(u =>
+    (u.username || '').toLowerCase().includes(q) ||
+    (u.email || '').toLowerCase().includes(q) ||
+    (u.display_name || '').toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="center muted" style="padding:40px">Eşleşen kullanıcı yok.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(u => {
+    const status = u.is_banned
+      ? '<span class="pill pill-red">Banlı</span>'
+      : u.is_admin
+        ? '<span class="pill pill-purple"><i class="fa-solid fa-crown"></i> Admin</span>'
+        : u.membership_active
+          ? '<span class="pill pill-green">Aktif</span>'
+          : '<span class="pill pill-orange">Süresi Doldu</span>';
+    return `
+      <tr data-id="${u.id}">
+        <td>#${u.id}</td>
+        <td><strong>${escapeHtml(u.username)}</strong>${u.display_name ? `<div class="tiny muted">${escapeHtml(u.display_name)}</div>` : ''}</td>
+        <td class="small">${escapeHtml(u.email || '—')}</td>
+        <td class="small">${u.membership_expires ? escapeHtml(fmtDate(u.membership_expires)) : '—'}</td>
+        <td class="small">${u.last_login ? escapeHtml(fmtDate(u.last_login)) : '—'}</td>
+        <td>${status}</td>
+        <td style="text-align:right">
+          <button class="btn btn-secondary act-extend" data-id="${u.id}" style="padding:6px 10px;font-size:12px"><i class="fa-solid fa-clock-rotate-left"></i> +30g</button>
+          ${u.is_admin ? '' :
+            `<button class="btn ${u.is_banned ? 'btn-success' : 'btn-secondary'} act-ban" data-id="${u.id}" data-banned="${u.is_banned ? 1 : 0}" style="padding:6px 10px;font-size:12px;margin-left:6px">
+              <i class="fa-solid ${u.is_banned ? 'fa-unlock' : 'fa-ban'}"></i> ${u.is_banned ? 'Aç' : 'Banla'}
+            </button>
+            <button class="btn btn-danger act-del" data-id="${u.id}" style="padding:6px 10px;font-size:12px;margin-left:6px"><i class="fa-solid fa-trash"></i></button>`
+          }
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+document.addEventListener('click', async (e) => {
+  const ext = e.target.closest('.act-extend');
+  const ban = e.target.closest('.act-ban');
+  const del = e.target.closest('.act-del');
+
+  if (ext) {
+    const id = ext.dataset.id;
+    const days = parseInt(prompt('Kaç gün eklensin?', '30'), 10);
+    if (!days || days < 1) return;
+    try {
+      await api(`/api/admin/users/${id}/extend`, { body: { days } });
+      toast('Üyelik uzatıldı', 'success');
+      await loadUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  if (ban) {
+    const id = ban.dataset.id;
+    const banned = ban.dataset.banned === '1' ? false : true;
+    if (!confirm(banned ? 'Bu kullanıcıyı banlamak istiyor musun?' : 'Banı kaldırmak istiyor musun?')) return;
+    try {
+      await api(`/api/admin/users/${id}/ban`, { body: { banned } });
+      toast(banned ? 'Banlandı' : 'Ban kaldırıldı', 'success');
+      await loadUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  if (del) {
+    const id = del.dataset.id;
+    if (!confirm('Bu kullanıcıyı SİLMEK istiyor musun? Bu işlem geri alınamaz.')) return;
+    try {
+      await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+      toast('Silindi', 'success');
+      await loadUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  }
+});
+
+$('#search').addEventListener('input', renderTable);
+$('#btn-refresh').addEventListener('click', loadUsers);
+$('#btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  try { await api('/api/logout', { method: 'POST' }); } catch (_) {}
+  location.replace('/login');
+});
+</script>
+</body>
+</html>

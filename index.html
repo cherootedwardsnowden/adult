@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007aff">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Üye Ol — Premium Üyelik</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="center-stack">
+  <main class="surface-hero animate__animated animate__fadeInUp">
+
+    <!-- STEP 1: hero / payment kickoff -->
+    <section id="step-hero">
+      <img class="hero-img"
+           src="https://bashify.io/img/5c04b7dedab44f6a3dfe710c3f15b84a"
+           alt="Premium Membership"
+           crossorigin="anonymous"
+           referrerpolicy="no-referrer">
+
+      <div class="center stack">
+        <div class="price-badge"><i class="fa-solid fa-bolt"></i> <span id="price-badge">$5 / 30 gün</span></div>
+        <h1>Premium Üyelik</h1>
+        <p class="subtitle">Kripto ile öde, anında üye ol. Adres üretiliyor, ödeme onaylandığında kullanıcı adı &amp; şifre belirleyebilirsin.</p>
+      </div>
+
+      <hr class="divider">
+
+      <div class="field">
+        <label for="currency">Ödeme yapacağın kripto para</label>
+        <select id="currency" class="input">
+          <option value="usdttrc20">USDT (TRC20) — Önerilen, düşük ücret</option>
+          <option value="usdterc20">USDT (ERC20)</option>
+          <option value="usdtbsc">USDT (BSC)</option>
+          <option value="btc">Bitcoin (BTC)</option>
+          <option value="eth">Ethereum (ETH)</option>
+          <option value="ltc">Litecoin (LTC)</option>
+          <option value="doge">Dogecoin (DOGE)</option>
+          <option value="sol">Solana (SOL)</option>
+          <option value="trx">Tron (TRX)</option>
+          <option value="bnbbsc">BNB (BSC)</option>
+          <option value="matic">Polygon (MATIC)</option>
+          <option value="xrp">XRP</option>
+        </select>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <button id="btn-init" class="btn btn-block btn-lg btn-pulse">
+        <i class="fa-solid fa-user-plus"></i>
+        <span>Register — Adres Üret</span>
+      </button>
+
+      <div style="height:14px"></div>
+      <p class="center small muted">
+        Zaten üye misin? <a href="/login">Giriş yap</a>
+      </p>
+    </section>
+
+    <!-- STEP 2: payment instructions + status polling -->
+    <section id="step-pay" class="hidden">
+      <div class="center stack">
+        <h2>Ödeme Bekleniyor</h2>
+        <p class="subtitle">Aşağıdaki adrese tam tutarı gönder. Durum her 5 saniyede otomatik kontrol edilir.</p>
+      </div>
+
+      <hr class="divider">
+
+      <div class="qr-frame" id="qrFrame">
+        <img id="qrImg" alt="QR Code">
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="list">
+        <div class="list-row">
+          <span class="list-label">Tutar</span>
+          <span class="list-value"><span id="payAmount">—</span> <span id="payCurrency" class="pill pill-blue"></span></span>
+        </div>
+        <div class="list-row">
+          <span class="list-label">USD karşılığı</span>
+          <span class="list-value">$<span id="priceAmount">5</span></span>
+        </div>
+        <div class="list-row">
+          <span class="list-label">Durum</span>
+          <span class="list-value" id="payStatus"><span class="pill pill-orange"><span class="spinner spinner-dark" style="width:12px;height:12px;border-width:2px"></span> Bekliyor</span></span>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="field">
+        <label>Yatırma adresi</label>
+        <div class="copy-row">
+          <span class="copy-text" id="payAddress">—</span>
+          <button id="btn-copy" type="button"><i class="fa-solid fa-copy"></i> Kopyala</button>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <p class="center tiny muted">
+        <i class="fa-solid fa-shield-halved"></i>
+        Token: <span id="tokDisplay" style="font-family:monospace"></span>
+      </p>
+
+      <div style="height:8px"></div>
+
+      <button id="btn-cancel" class="btn btn-secondary btn-block">
+        <i class="fa-solid fa-arrow-left"></i> İptal et / Tekrar dene
+      </button>
+    </section>
+
+    <!-- STEP 3: choose username/password -->
+    <section id="step-create" class="hidden">
+      <div class="center stack">
+        <div style="font-size:42px"><i class="fa-solid fa-circle-check" style="color:var(--ios-green)"></i></div>
+        <h2>Ödeme Onaylandı 🎉</h2>
+        <p class="subtitle">Şimdi hesabın için bir kullanıcı adı ve şifre belirle.</p>
+      </div>
+
+      <hr class="divider">
+
+      <form id="formCreate" class="stack" autocomplete="off">
+        <div class="field">
+          <label for="newUsername">Kullanıcı adı</label>
+          <div class="input-with-icon">
+            <i class="input-icon fa-solid fa-user"></i>
+            <input id="newUsername" class="input" type="text" minlength="3" maxlength="24" required pattern="[a-zA-Z0-9_]{3,24}" placeholder="kullanici_adi">
+          </div>
+          <div class="tiny muted" style="padding-left:4px">3–24 karakter, sadece harf/rakam/_</div>
+        </div>
+
+        <div class="field">
+          <label for="newPassword">Şifre</label>
+          <div class="input-with-icon">
+            <i class="input-icon fa-solid fa-lock"></i>
+            <input id="newPassword" class="input" type="password" minlength="8" maxlength="128" required placeholder="••••••••">
+          </div>
+          <div class="tiny muted" style="padding-left:4px">En az 8 karakter, harf + rakam içermeli</div>
+        </div>
+
+        <div class="field">
+          <label for="newPassword2">Şifre (tekrar)</label>
+          <div class="input-with-icon">
+            <i class="input-icon fa-solid fa-lock"></i>
+            <input id="newPassword2" class="input" type="password" minlength="8" maxlength="128" required placeholder="••••••••">
+          </div>
+        </div>
+
+        <button id="btn-create" type="submit" class="btn btn-block btn-lg btn-success">
+          <i class="fa-solid fa-rocket"></i> Hesabımı Oluştur
+        </button>
+      </form>
+    </section>
+
+  </main>
+</div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+const { $, api, toast, escapeHtml, copyText } = window.App;
+
+const stepHero   = $('#step-hero');
+const stepPay    = $('#step-pay');
+const stepCreate = $('#step-create');
+
+let pollHandle = null;
+let registerToken = null;
+let paymentId = null;
+
+/* Already logged in? Redirect to dashboard. */
+(async function bootstrap() {
+  try {
+    const cfg = await api('/api/config');
+    $('#price-badge').textContent = `$${cfg.price} / ${cfg.duration_days} gün`;
+    $('#priceAmount').textContent = cfg.price;
+  } catch (_) {}
+
+  try {
+    const me = await api('/api/me');
+    if (me?.user) location.replace('/dashboard');
+  } catch (_) { /* not logged in — stay */ }
+})();
+
+/* Register: initiate payment */
+$('#btn-init').addEventListener('click', async () => {
+  const btn = $('#btn-init');
+  const currency = $('#currency').value;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Adres üretiliyor...';
+  try {
+    const r = await api('/api/register/init', { body: { currency } });
+    registerToken = r.register_token;
+    paymentId = r.payment_id;
+
+    $('#payAmount').textContent = r.pay_amount;
+    $('#payCurrency').textContent = (r.pay_currency || currency).toUpperCase();
+    $('#priceAmount').textContent = r.price_amount;
+    $('#payAddress').textContent = r.pay_address;
+    $('#tokDisplay').textContent = registerToken.slice(0, 16) + '…';
+
+    /* QR */
+    const qrText = encodeURIComponent(r.pay_address);
+    $('#qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data=${qrText}`;
+
+    stepHero.classList.add('hidden');
+    stepPay.classList.remove('hidden');
+    stepPay.classList.add('animate__animated', 'animate__fadeIn');
+
+    startPolling();
+    toast('Adres oluşturuldu — ödeme bekleniyor', 'info');
+  } catch (e) {
+    toast(e.message || 'Bir hata oluştu', 'error', 4500);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> <span>Register — Adres Üret</span>';
+  }
+});
+
+$('#btn-copy').addEventListener('click', () => {
+  copyText($('#payAddress').textContent.trim());
+});
+
+$('#btn-cancel').addEventListener('click', () => {
+  stopPolling();
+  registerToken = null;
+  paymentId = null;
+  stepPay.classList.add('hidden');
+  stepHero.classList.remove('hidden');
+  const btn = $('#btn-init');
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> <span>Register — Adres Üret</span>';
+});
+
+function startPolling() {
+  if (pollHandle) clearInterval(pollHandle);
+  checkPayment(); // immediate
+  pollHandle = setInterval(checkPayment, 5000);
+}
+function stopPolling() {
+  if (pollHandle) { clearInterval(pollHandle); pollHandle = null; }
+}
+
+const STATUS_LABEL = {
+  waiting:          { text: 'Bekliyor',                pill: 'pill-orange', icon: 'spinner spinner-dark' },
+  confirming:       { text: 'Doğrulanıyor',            pill: 'pill-blue',   icon: 'spinner spinner-dark' },
+  confirmed:        { text: 'Onaylandı',               pill: 'pill-green',  icon: '' },
+  sending:          { text: 'Hesabınıza Geliyor',      pill: 'pill-blue',   icon: 'spinner spinner-dark' },
+  partially_paid:   { text: 'Kısmen Ödendi',           pill: 'pill-orange', icon: '' },
+  finished:         { text: 'Tamamlandı',              pill: 'pill-green',  icon: '' },
+  failed:           { text: 'Başarısız',               pill: 'pill-red',    icon: '' },
+  refunded:         { text: 'İade Edildi',             pill: 'pill-red',    icon: '' },
+  expired:          { text: 'Süresi Doldu',            pill: 'pill-red',    icon: '' },
+  used:             { text: 'Token Kullanıldı',        pill: 'pill-purple', icon: '' },
+};
+
+async function checkPayment() {
+  if (!registerToken) return;
+  try {
+    const r = await api(`/api/register/check/${registerToken}`);
+    const meta = STATUS_LABEL[r.status] || { text: r.status, pill: 'pill-orange', icon: '' };
+    const ico = meta.icon ? `<span class="${meta.icon}" style="width:12px;height:12px;border-width:2px"></span>` : '<i class="fa-solid fa-circle-check"></i>';
+    $('#payStatus').innerHTML = `<span class="pill ${meta.pill}">${ico} ${escapeHtml(meta.text)}</span>`;
+
+    if (r.ok || ['finished','confirmed','sending','partially_paid'].includes(r.status)) {
+      stopPolling();
+      stepPay.classList.add('hidden');
+      stepCreate.classList.remove('hidden');
+      stepCreate.classList.add('animate__animated', 'animate__fadeIn');
+      toast('Ödeme alındı! Şimdi hesap oluştur.', 'success', 4200);
+    } else if (['failed', 'expired', 'refunded', 'used'].includes(r.status)) {
+      stopPolling();
+      toast('Ödeme başarısız / süresi doldu. Tekrar deneyebilirsin.', 'error', 5000);
+    }
+  } catch (e) {
+    /* transient — keep polling */
+  }
+}
+
+/* Create account */
+$('#formCreate').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#btn-create');
+  const username = $('#newUsername').value.trim();
+  const pw  = $('#newPassword').value;
+  const pw2 = $('#newPassword2').value;
+  if (pw !== pw2) return toast('Şifreler eşleşmiyor.', 'error');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Hesap oluşturuluyor...';
+  try {
+    await api('/api/register/complete', { body: { token: registerToken, username, password: pw } });
+    toast('Hoş geldin! 🎉', 'success', 2000);
+    setTimeout(() => location.replace('/dashboard'), 800);
+  } catch (e) {
+    toast(e.message || 'Hata', 'error', 4500);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-rocket"></i> Hesabımı Oluştur';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007aff">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Giriş Yap — Premium Üyelik</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="center-stack">
+  <main class="surface-hero animate__animated animate__fadeInUp">
+    <div class="center stack" style="margin-bottom:8px">
+      <div class="brand-mark" style="margin:0 auto 6px; width:54px; height:54px; border-radius:14px; font-size:22px">P</div>
+      <h1>Hoş Geldin</h1>
+      <p class="subtitle">Hesabına giriş yap.</p>
+    </div>
+
+    <hr class="divider">
+
+    <form id="formLogin" class="stack" autocomplete="off">
+      <div class="field">
+        <label for="username">Kullanıcı adı</label>
+        <div class="input-with-icon">
+          <i class="input-icon fa-solid fa-user"></i>
+          <input id="username" class="input" type="text" maxlength="32" required autocomplete="username" placeholder="kullanici_adi">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Şifre</label>
+        <div class="input-with-icon">
+          <i class="input-icon fa-solid fa-lock"></i>
+          <input id="password" class="input" type="password" minlength="1" maxlength="128" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+      </div>
+
+      <button id="btn-login" type="submit" class="btn btn-block btn-lg">
+        <i class="fa-solid fa-arrow-right-to-bracket"></i> Giriş Yap
+      </button>
+
+      <p class="center small muted" style="margin:8px 0 0">
+        Henüz üye değil misin? <a href="/">Üye ol</a>
+      </p>
+    </form>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+const { $, api, toast } = window.App;
+
+(async function bootstrap() {
+  try {
+    const me = await api('/api/me');
+    if (me?.user) location.replace('/dashboard');
+  } catch (_) {}
+})();
+
+$('#formLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#btn-login');
+  btn.disabled = true;
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner"></span> Giriş yapılıyor...';
+  try {
+    const r = await api('/api/login', {
+      body: {
+        username: $('#username').value.trim().toLowerCase(),
+        password: $('#password').value,
+      },
+    });
+    toast('Hoş geldin ' + (r.user.display_name || r.user.username) + '!', 'success', 1800);
+    setTimeout(() => location.replace(r.user.is_admin ? '/admin' : '/dashboard'), 600);
+  } catch (e) {
+    if (e.data?.expired) {
+      toast('Üyeliğin sona ermiş. Yeniden ödeme yap.', 'error', 4500);
+      setTimeout(() => location.replace('/'), 1500);
+      return;
+    }
+    toast(e.message || 'Giriş başarısız', 'error', 4000);
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+});
+</script>
+</body>
+</html>

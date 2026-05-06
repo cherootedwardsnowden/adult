@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007aff">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Dashboard — Premium Üyelik</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="page">
+  <header class="topbar">
+    <a href="/dashboard" class="brand">
+      <span class="brand-mark">P</span>
+      <span>Premium</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/dashboard" class="nav-link active"><i class="fa-solid fa-house"></i> <span class="hide-sm">Dashboard</span></a>
+      <a href="/profile" class="nav-link"><i class="fa-solid fa-user"></i> <span class="hide-sm">Profil</span></a>
+      <a id="adminLink" href="/admin" class="nav-link hidden"><i class="fa-solid fa-shield-halved"></i> <span class="hide-sm">Admin</span></a>
+      <button id="btn-logout" class="nav-link" style="background:transparent;border:none;cursor:pointer;font:inherit;color:var(--ios-red)"><i class="fa-solid fa-right-from-bracket"></i> <span class="hide-sm">Çıkış</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- maintenance hero -->
+    <section class="card animate__animated animate__fadeIn" style="margin-bottom:18px">
+      <div class="maint-wrap">
+        <img class="maint-img"
+             src="https://bashify.io/img/50741af25d9775ad06b62ed3edf98c89"
+             alt="Site Maintenance"
+             crossorigin="anonymous"
+             referrerpolicy="no-referrer">
+        <div class="maint-text">WEBSITE MAINTENANCE</div>
+        <div class="maint-sub">Yeni özellikler yakında. Erişiminiz aktif olarak korunmaktadır.</div>
+      </div>
+    </section>
+
+    <!-- quick stats -->
+    <section class="stat-grid animate__animated animate__fadeInUp" style="margin-bottom:18px">
+      <div class="stat">
+        <div class="stat-label">Hoş geldin</div>
+        <div class="stat-value" id="hello">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Üyelik durumu</div>
+        <div class="stat-value" id="membershipState">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Bitiş tarihi</div>
+        <div class="stat-value" id="membershipExpires" style="font-size:16px;font-weight:600">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Kalan süre</div>
+        <div class="stat-value" id="membershipRemaining" style="font-size:16px;font-weight:600">—</div>
+      </div>
+    </section>
+
+    <!-- profile card -->
+    <section class="card animate__animated animate__fadeInUp">
+      <div class="row" style="gap:18px">
+        <div id="avatar"></div>
+        <div class="grow">
+          <h3 id="displayName">—</h3>
+          <div class="muted small" id="usernameTag">—</div>
+          <div class="muted small" id="bioLine" style="margin-top:6px"></div>
+        </div>
+        <a href="/profile" class="btn btn-secondary">
+          <i class="fa-solid fa-pen"></i> Profili Düzenle
+        </a>
+      </div>
+    </section>
+
+    <p class="center muted small" style="margin-top:32px">
+      <i class="fa-solid fa-shield-halved"></i> Tüm istekler şifreli kanalla yapılır · 256-bit AES-GCM · bcrypt(12) · JWT(HS256)
+    </p>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+const { $, api, toast, escapeHtml, fmtDate, fmtDuration, renderAvatar } = window.App;
+
+(async function bootstrap() {
+  try {
+    const me = await api('/api/me');
+    const u = me.user;
+    $('#hello').textContent = u.display_name || u.username;
+    $('#displayName').textContent = u.display_name || u.username;
+    $('#usernameTag').textContent = '@' + u.username;
+    $('#bioLine').textContent = u.bio || '';
+    $('#avatar').innerHTML = renderAvatar(u);
+
+    if (u.is_admin) {
+      $('#adminLink').classList.remove('hidden');
+      $('#membershipState').innerHTML = '<span class="pill pill-purple"><i class="fa-solid fa-crown"></i> Admin</span>';
+      $('#membershipExpires').textContent = '∞';
+      $('#membershipRemaining').textContent = '∞';
+    } else if (u.membership_active) {
+      const remaining = u.membership_expires - Date.now();
+      $('#membershipState').innerHTML = '<span class="pill pill-green"><i class="fa-solid fa-check"></i> Aktif</span>';
+      $('#membershipExpires').textContent = fmtDate(u.membership_expires);
+      $('#membershipRemaining').textContent = fmtDuration(remaining);
+    } else {
+      $('#membershipState').innerHTML = '<span class="pill pill-red"><i class="fa-solid fa-clock"></i> Süresi Doldu</span>';
+      $('#membershipExpires').textContent = fmtDate(u.membership_expires);
+      $('#membershipRemaining').textContent = 'Yenile';
+    }
+  } catch (e) {
+    location.replace('/login');
+  }
+})();
+
+$('#btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  try { await api('/api/logout', { method: 'POST' }); } catch (_) {}
+  location.replace('/login');
+});
+</script>
+</body>
+</html>

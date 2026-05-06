@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007aff">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Profil — Premium Üyelik</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="page">
+  <header class="topbar">
+    <a href="/dashboard" class="brand">
+      <span class="brand-mark">P</span>
+      <span>Premium</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/dashboard" class="nav-link"><i class="fa-solid fa-house"></i> <span class="hide-sm">Dashboard</span></a>
+      <a href="/profile" class="nav-link active"><i class="fa-solid fa-user"></i> <span class="hide-sm">Profil</span></a>
+      <a id="adminLink" href="/admin" class="nav-link hidden"><i class="fa-solid fa-shield-halved"></i> <span class="hide-sm">Admin</span></a>
+      <button id="btn-logout" class="nav-link" style="background:transparent;border:none;cursor:pointer;font:inherit;color:var(--ios-red)"><i class="fa-solid fa-right-from-bracket"></i> <span class="hide-sm">Çıkış</span></button>
+    </nav>
+  </header>
+
+  <main class="container-narrow">
+
+    <!-- tab switcher -->
+    <div class="center" style="margin-bottom:18px">
+      <div class="segmented">
+        <button data-tab="info" class="active">Bilgiler</button>
+        <button data-tab="photo">Fotoğraf</button>
+        <button data-tab="security">Güvenlik</button>
+      </div>
+    </div>
+
+    <!-- info -->
+    <section id="tab-info" class="card animate__animated animate__fadeIn">
+      <h3 style="margin-bottom:18px"><i class="fa-solid fa-id-card"></i> Profil Bilgileri</h3>
+      <form id="formInfo" class="stack" autocomplete="off">
+        <div class="field">
+          <label>Kullanıcı adı</label>
+          <input id="username" class="input" disabled>
+        </div>
+        <div class="field">
+          <label for="display_name">Görünür isim</label>
+          <input id="display_name" class="input" maxlength="64" placeholder="İsim Soyisim">
+        </div>
+        <div class="field">
+          <label for="email">E-posta</label>
+          <input id="email" class="input" type="email" maxlength="128" placeholder="ornek@mail.com">
+        </div>
+        <div class="field">
+          <label for="bio">Bio (kısa tanıtım)</label>
+          <textarea id="bio" class="input" rows="3" maxlength="280" placeholder="Kendin hakkında bir şeyler..."></textarea>
+        </div>
+        <button class="btn btn-block" type="submit"><i class="fa-solid fa-floppy-disk"></i> Kaydet</button>
+      </form>
+    </section>
+
+    <!-- photo -->
+    <section id="tab-photo" class="card hidden">
+      <h3 style="margin-bottom:18px"><i class="fa-solid fa-camera"></i> Profil Fotoğrafı</h3>
+      <div class="photo-edit">
+        <div id="avatarLg" class="avatar"></div>
+        <label class="photo-edit-btn" for="photoFile" title="Yükle">
+          <i class="fa-solid fa-camera"></i>
+          <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+        </label>
+      </div>
+      <p class="center muted small" style="margin-top:14px">
+        Maks 3 MB · JPG, PNG, WebP, GIF
+      </p>
+      <div class="row" style="gap:8px; margin-top:12px; justify-content:center">
+        <button id="btn-upload" class="btn btn-secondary" disabled>
+          <i class="fa-solid fa-cloud-arrow-up"></i> Yükle
+        </button>
+      </div>
+    </section>
+
+    <!-- security -->
+    <section id="tab-security" class="card hidden">
+      <h3 style="margin-bottom:18px"><i class="fa-solid fa-key"></i> Şifre Değiştir</h3>
+      <form id="formPw" class="stack" autocomplete="off">
+        <div class="field">
+          <label for="curPw">Mevcut şifre</label>
+          <input id="curPw" class="input" type="password" required>
+        </div>
+        <div class="field">
+          <label for="newPw">Yeni şifre</label>
+          <input id="newPw" class="input" type="password" minlength="8" maxlength="128" required>
+          <div class="tiny muted" style="padding-left:4px">En az 8 karakter, harf + rakam içermeli</div>
+        </div>
+        <div class="field">
+          <label for="newPw2">Yeni şifre (tekrar)</label>
+          <input id="newPw2" class="input" type="password" minlength="8" maxlength="128" required>
+        </div>
+        <button class="btn btn-block btn-danger" type="submit"><i class="fa-solid fa-rotate"></i> Şifreyi Değiştir</button>
+        <p class="tiny muted center">Şifre değiştikten sonra tekrar giriş yapmanız gerekecek.</p>
+      </form>
+    </section>
+
+  </main>
+</div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+const { $, $$, api, toast, escapeHtml, renderAvatar } = window.App;
+
+let currentUser = null;
+let photoBuffer = null;
+
+(async function bootstrap() {
+  try {
+    const me = await api('/api/me');
+    currentUser = me.user;
+    if (me.user.is_admin) $('#adminLink').classList.remove('hidden');
+    fillForm();
+  } catch (_) {
+    location.replace('/login');
+  }
+})();
+
+function fillForm() {
+  $('#username').value = currentUser.username;
+  $('#display_name').value = currentUser.display_name || '';
+  $('#email').value = currentUser.email || '';
+  $('#bio').value = currentUser.bio || '';
+  $('#avatarLg').outerHTML = renderAvatar(currentUser).replace('class="avatar', 'id="avatarLg" class="avatar').replace('avatar"', 'avatar" style="width:120px;height:120px;font-size:40px"');
+  // re-bind because outerHTML rewrote the node
+}
+
+/* tabs */
+$$('.segmented button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('.segmented button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    ['info', 'photo', 'security'].forEach(t => {
+      const el = $('#tab-' + t);
+      if (t === tab) {
+        el.classList.remove('hidden');
+        el.classList.remove('animate__fadeIn');
+        void el.offsetWidth;
+        el.classList.add('animate__animated', 'animate__fadeIn');
+      } else {
+        el.classList.add('hidden');
+      }
+    });
+  });
+});
+
+/* info form */
+$('#formInfo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await api('/api/profile/update', {
+      body: {
+        display_name: $('#display_name').value.trim(),
+        email: $('#email').value.trim(),
+        bio: $('#bio').value.trim(),
+      },
+    });
+    currentUser = r.user;
+    toast('Profil kaydedildi', 'success');
+  } catch (e) {
+    toast(e.message || 'Hata', 'error');
+  }
+});
+
+/* photo */
+$('#photoFile').addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  if (f.size > 3 * 1024 * 1024) return toast('Dosya 3 MB üzerinde', 'error');
+  photoBuffer = f;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const av = document.getElementById('avatarLg');
+    if (av) av.innerHTML = `<img src="${reader.result}" alt="">`;
+  };
+  reader.readAsDataURL(f);
+  $('#btn-upload').disabled = false;
+});
+
+$('#btn-upload').addEventListener('click', async () => {
+  if (!photoBuffer) return;
+  const btn = $('#btn-upload');
+  btn.disabled = true;
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner spinner-dark"></span> Yükleniyor...';
+  try {
+    const fd = new FormData();
+    fd.append('photo', photoBuffer);
+    const r = await api('/api/profile/photo', { method: 'POST', body: fd });
+    toast('Fotoğraf güncellendi', 'success');
+    currentUser.profile_photo = r.photo;
+    photoBuffer = null;
+    btn.innerHTML = orig;
+    btn.disabled = true;
+  } catch (e) {
+    toast(e.message || 'Yükleme hatası', 'error');
+    btn.innerHTML = orig;
+    btn.disabled = false;
+  }
+});
+
+/* password */
+$('#formPw').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const cur = $('#curPw').value;
+  const nw = $('#newPw').value;
+  const nw2 = $('#newPw2').value;
+  if (nw !== nw2) return toast('Yeni şifreler eşleşmiyor', 'error');
+  try {
+    await api('/api/profile/password', { body: { current: cur, next: nw } });
+    toast('Şifre güncellendi. Tekrar giriş yapın.', 'success', 3000);
+    setTimeout(() => location.replace('/login'), 1500);
+  } catch (e) {
+    toast(e.message || 'Hata', 'error');
+  }
+});
+
+/* logout */
+$('#btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  try { await api('/api/logout', { method: 'POST' }); } catch (_) {}
+  location.replace('/login');
+});
+</script>
+</body>
+</html>
